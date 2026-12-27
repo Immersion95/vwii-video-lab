@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Wii application
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e DEVKITPRO=/opt/devkitpro \
+            -e DEVKITPPC=/opt/devkitpro/devkitPPC \
+            -v "$PWD:/workspace" -w /workspace \
+            devkitpro/devkitppc@sha256:f97cca81c09ce3a24ebb34cc3e0eb515a9d0490ae3c8be6f1d8e7f4960f17170 \
+            make -j2
+
+      - name: Install validation dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Rebuild and verify Priiloader hack
+        run: |
+          export ZIG="$(.venv/bin/python -c 'from pathlib import Path; import ziglang; print(Path(ziglang.__path__[0]) / "zig")')"
+          bash priiloader/source/build.sh "$PWD/build/priiloader"
+          .venv/bin/python priiloader/generate_ini.py build/priiloader build/generated --check
+          for version in 608 609 610; do
+            .venv/bin/python priiloader/test_payload.py build/priiloader build/generated/hacks_hash.ini "$version"
+          done
+
+      - name: Test application
+        run: |
+          for test in validate_renderer validate_native validate_native_screen validate_suite; do
+            .venv/bin/python "tests/$test.py" build/boot.dol build/boot.elf
+          done
+
+      - name: Prepare release files
+        run: |
+          python3 scripts/package.py
+
+      - name: Upload release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: |
+            dist/vWii_Video_Lab.zip
+            dist/hacks_hash.ini
+          if-no-files-found: error

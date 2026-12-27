@@ -1,0 +1,11 @@
+ENTRY(hook)
+original_wait = @ORIGINAL_WAIT@;
+SECTIONS {
+  .payload 0x812fd000 : ALIGN(4) {
+    KEEP(*(.text.hook))
+    *(.text .text.*) *(.rodata .rodata.*)
+    . = ALIGN(4);
+  }
+  /DISCARD/ : { *(.comment) *(.eh_frame*) *(.note*) *(.llvm_addrsig) }
+}
+ASSERT(SIZEOF(.payload) <= 0x1000, "payload exceeded dedicated candidate window")

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>vWii Video Lab</name>
+  <coder>Patch project</coder>
+  <version>1.0</version>
+  <release_date>20261227</release_date>
+  <short_description>HDMI and colorimetry diagnostics</short_description>
+  <long_description>Capture startup and live HDMI encoder traces, switch AVI colorimetry between BT.601 and BT.709 in supported modes, and inspect a fixed visual color test. No system firmware or NAND modifications.</long_description>
+  <no_ios_reload/>
+</app>
